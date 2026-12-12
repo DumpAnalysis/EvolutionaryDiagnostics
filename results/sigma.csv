@@ -1,0 +1,6 @@
+Comparison,Count,Denominator
+Source blocks matched,3,7
+At least one exact match,3,6
+All source blocks matched,2,6
+Child has a block given source has one,4,6
+Child has a block given source has none,2,15

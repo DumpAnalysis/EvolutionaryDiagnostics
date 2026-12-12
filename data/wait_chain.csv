@@ -1,0 +1,20 @@
+Part,Entry,C,L,D,S,M,Cites,URL
+42a,General,0,0,0,0,0,,https://www.dumpanalysis.org/blog/index.php/2007/12/14/crash-dump-analysis-patterns-part-42a/
+42b,Critical sections,1,0,0,0,0,42a,https://www.dumpanalysis.org/blog/index.php/2007/12/19/crash-dump-analysis-patterns-part-42b/
+42c,Executive resources,0,0,0,0,0,42a,https://www.dumpanalysis.org/blog/index.php/2008/01/22/crash-dump-analysis-patterns-part-42c/
+42d,Thread objects,0,0,0,0,0,42a,https://www.dumpanalysis.org/blog/index.php/2008/11/07/crash-dump-analysis-patterns-part-42d/
+42e,LPC/ALPC,0,1,0,0,0,42a,https://www.dumpanalysis.org/blog/index.php/2008/12/17/crash-dump-analysis-patterns-part-42e/
+42f,Process objects,0,0,0,0,0,42a 42d 42e,https://www.dumpanalysis.org/blog/index.php/2010/02/16/crash-dump-analysis-patterns-part-42f/
+42g,RPC,0,0,0,0,0,42e,https://www.dumpanalysis.org/blog/index.php/2010/09/14/crash-dump-analysis-patterns-part-42g/
+42h,Window messaging,0,0,0,0,0,42a,https://www.dumpanalysis.org/blog/index.php/2010/12/16/crash-dump-analysis-patterns-part-42h/
+42i,Named pipes,0,0,0,0,0,42a,https://www.dumpanalysis.org/blog/index.php/2011/01/03/crash-dump-analysis-patterns-part-42i/
+42j,Mutexes,0,0,0,0,0,42a 42e,https://www.dumpanalysis.org/blog/index.php/2011/10/13/crash-dump-analysis-part-42j/
+42k,Pushlocks,0,0,0,0,0,,https://www.dumpanalysis.org/blog/index.php/2013/01/08/crash-dump-analysis-patterns-part-42k/
+198,Distributed,1,0,1,0,1,42b,https://www.dumpanalysis.org/blog/index.php/2013/05/26/crash-dump-analysis-patterns-part-198/
+42l,CLR monitors,0,0,0,0,0,42a,https://www.dumpanalysis.org/blog/index.php/2014/04/09/crash-dump-analysis-patterns-part-42l/
+206,Screwbolt,0,0,0,1,1,42a 42e,https://www.dumpanalysis.org/blog/index.php/2014/05/10/crash-dump-analysis-patterns-part-206/
+210,RTL_RESOURCE,0,0,0,0,0,42a 42e,https://www.dumpanalysis.org/blog/index.php/2014/09/08/crash-dump-analysis-patterns-part-210/
+42m,Modules,0,0,0,0,0,42a,https://www.dumpanalysis.org/blog/index.php/2014/10/23/crash-dump-analysis-patterns-part-42m/
+238,Nonstandard sync.,0,0,0,0,0,42e,https://www.dumpanalysis.org/blog/index.php/2016/03/17/crash-dump-analysis-patterns-part-238/
+42n,C++11 condition,0,0,0,0,0,42a,https://www.dumpanalysis.org/blog/index.php/2016/09/23/crash-dump-analysis-patterns-part-42n/
+42o,SRW lock,0,0,0,0,0,42n,https://www.dumpanalysis.org/blog/index.php/2017/05/20/crash-dump-analysis-patterns-part-42o/

@@ -1,0 +1,13 @@
+chain,arm,step,state,answers
+synthetic-a,both,0,1,
+synthetic-a,both,1,1,UYYUN
+synthetic-a,both,2,0,YYYUN
+synthetic-a,both,3,1,UYYUN
+synthetic-b,plain,0,1,
+synthetic-b,plain,1,1,UYYUN
+synthetic-b,plain,2,?,UY?UN
+synthetic-b,plain,3,1,UYYUN
+synthetic-c,rediscovery,0,0,
+synthetic-c,rediscovery,1,0,YYYUN
+synthetic-c,rediscovery,2,0,YYYUN
+synthetic-c,rediscovery,3,0,YYYUN

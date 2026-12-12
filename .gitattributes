@@ -1,0 +1,4 @@
+results/*.csv text eol=lf
+data/*.csv text eol=lf
+*.py text eol=lf
+*.md text eol=lf

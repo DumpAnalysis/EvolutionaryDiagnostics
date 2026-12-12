@@ -1,6 +1,6 @@
 """Reproduce the calculations in Dmitry Vostokov's book Evolutionary Diagnostics.
 
-OpenTask, December 2026. Version 1. ISBN-13 978-1-919135-21-2.
+OpenTask, December 2026. Version 2. ISBN-13 978-1-919135-21-2.
 
 Run with Python 3.9 or later, standard library only. See README.md for scope.
 """
@@ -16,7 +16,7 @@ from pathlib import Path
 
 def save(name, header, rows):
     with (OUT / (name + '.csv')).open('w', encoding='utf-8', newline='') as f:
-        writer = csv.writer(f)
+        writer = csv.writer(f, lineterminator='\n')
         writer.writerow(header)
         writer.writerows(rows)
 
@@ -180,10 +180,19 @@ def finite():
 
 
 def feedback():
-    expected = {0:('25.00%','25.00%','25.00%'),1:('29.41%','27.63%','27.63%'),
-                2:('34.72%','29.58%','30.04%'),4:('47.39%','31.05%','34.02%'),
-                5:('54.14%','30.55%','35.58%'),8:('71.76%','25.17%','38.73%'),
-                10:('79.59%','19.93%','39.91%')}
+    expected = {
+        0: ('25.00%', '25.00%', '25.00%'),
+        1: ('29.41%', '27.63%', '27.63%'),
+        2: ('34.72%', '29.58%', '30.04%'),
+        3: ('40.80%', '30.74%', '32.18%'),
+        4: ('47.39%', '31.05%', '34.02%'),
+        5: ('54.14%', '30.55%', '35.58%'),
+        6: ('60.65%', '29.31%', '36.86%'),
+        7: ('66.59%', '27.47%', '37.90%'),
+        8: ('71.76%', '25.17%', '38.73%'),
+        9: ('76.08%', '22.60%', '39.39%'),
+        10: ('79.59%', '19.93%', '39.91%'),
+    }
     rows = []
     with localcontext() as ctx:
         ctx.prec = 64
@@ -219,8 +228,8 @@ def handoffs():
         child = p*r+(1-p)*g
         require(child == g+(r-g)*p == F(9,10), 'equal conditional rates')
         data.append([float(p),float(r),float(g),float(child)])
-    save('handoffs',['Parent carrier fraction','Retention','Acquisition',
-                     'Next carrier fraction'],data)
+    save('handoffs',['Parent carrier share','Retention','Acquisition',
+                     'Next carrier share'],data)
     print('One-successor calculation verified for r = g = 0.9.')
 
 
@@ -233,7 +242,8 @@ def parsimony():
         ('Table 20',base,range(5),(6,6)),
         ('Observed M only',dict(base, **{'206':'00010'}),range(5),(5,3)),
         ('Omit C',base,range(1,5),(4,3)),
-        ('Set M for 42b',dict(base, **{'42b':'10001'}),range(5),(5,1))]:
+        ('Set M for 42b',dict(base, **{'42b':'10001'}),range(5),(5,1)),
+        ('Set L for 206',dict(base, **{'206':'01011'}),range(5),(6,1))]:
         scores = []
         for center in tips:
             others = [a for a in tips if a != center]
@@ -258,11 +268,104 @@ def parsimony():
             require(common == {frozenset(('42b','198'))}, variant)
         elif variant == 'Omit C':
             require(common == {frozenset(('198','206'))}, variant)
+        elif variant == 'Set L for 206':
+            require(common == {frozenset(('42b','198')),frozenset(('42e','206'))}
+                    and winners[0][1] == '42a', variant)
         else:
             require(common == {frozenset(('42b','198')),frozenset(('42a','42e'))}, variant)
         rows.extend([*row, int(row[-1] == best)] for row in scores)
         print(f'{variant}: minimum {best}, {len(winners)} of 15 trees')
     save('trees', ['Coding','Central tip','Left 1','Left 2','Right 1','Right 2','Score','Best'],rows)
+
+
+DATA = Path(__file__).resolve().parent / 'data'
+
+
+def study_size():
+    """Design for independent scored transmissions at known relative fitness."""
+    from math import sqrt
+    from statistics import NormalDist
+    n, h = 8, 6 / 8
+    z = NormalDist().inv_cdf(0.975)
+    centre = (h + z * z / (2 * n)) / (1 + z * z / n)
+    width = z * sqrt(h * (1 - h) / n + z * z / (4 * n * n)) / (1 + z * z / n)
+    lo, hi = centre - width, centre + width
+    require((round(100 * lo), round(100 * hi)) == (41, 93), 'Wilson limits')
+    print(f'Wilson 95% interval for 6 of 8: {lo:.4%} to {hi:.4%}')
+
+    def tail(size, threshold, prob):
+        return sum((comb(size, j) * prob**j * (1 - prob)**(size - j)
+                    for j in range(threshold, size + 1)), F(0))
+
+    rows, reached = [], {}
+    for size in range(1, 41):
+        k = next(x for x in range(0, size + 2)
+                 if tail(size, x, F(1, 2)) <= F(1, 20))
+        alpha = tail(size, k, F(1, 2))
+        power = tail(size, k, F(3, 4))
+        for goal in [80, 90]:
+            if 100 * power >= goal:
+                reached.setdefault(goal, (size, k))
+        rows.append([size, k, f'{float(alpha):.10f}', f'{float(power):.10f}'])
+    require(reached == {80: (23, 16), 90: (33, 22)}, 'minimum sample sizes')
+    save('power', ['Independent handoffs', 'Minimum retained to reject',
+                   'Size at r=0.50', 'Power at r=0.75'], rows)
+
+
+def wait_index():
+    """Check the 19-entry transcription. Links are citations, without a descent label."""
+    with (DATA / 'wait_chain.csv').open(encoding='utf-8', newline='') as source:
+        entries = list(csv.DictReader(source))
+    codes = {entry['Part']: ''.join(entry[k] for k in 'CLDSM') for entry in entries}
+    require(len(entries) == len(codes) == 19, 'index coverage')
+    require(all(set(s) <= set('01?') for s in codes.values()), 'three-state coding')
+    with (OUT / 'characters.csv').open(encoding='utf-8', newline='') as source:
+        for tip, *vec in list(csv.reader(source))[1:]:
+            require(codes[tip] == ''.join(vec), ('Table 20 coding', tip))
+    links = [(row['Part'], earlier) for row in entries for earlier in row['Cites'].split()]
+    require(len(links) == len(set(links)) == 22, 'in-index citations')
+    require(all(a != b and b in codes for a, b in links), 'citation endpoints')
+    require(len({a for a, _ in links}) == 17, 'entries with internal links')
+    require(sum(s == '00000' for s in codes.values()) == 15, 'all-zero entries')
+    save('citations', ['Citing part', 'Cited part'], links)
+    distances = []
+    for (a, x), (b, y) in combinations(codes.items(), 2):
+        pairs = [(m, n) for m, n in zip(x, y) if '?' not in (m, n)]
+        changes = sum(m != n for m, n in pairs)
+        distances.append([a, b, changes, len(pairs),
+                          f'{changes / len(pairs):.6f}' if pairs else ''])
+    require(len(distances) == 171, 'pair count')
+    require(sum(row[2] == 0 and row[3] == 5 for row in distances) == 105,
+            'identical complete vectors')
+    save('distances', ['Part A', 'Part B', 'Differences', 'Compared', 'Proportion'], distances)
+    print(f'{len(codes)} entries, {len(links)} citation links, {len(distances)} distances.')
+
+
+def sigma_summary():
+    """Aggregate the frozen observations without reading any detection rule bodies."""
+    with (DATA / 'sigma_pairs.csv').open(encoding='utf-8', newline='') as source:
+        pairs = list(csv.DictReader(source))
+    require(len({x['Child token'] for x in pairs}) == len(pairs) == 21, 'child count')
+    require(len({x['Source token'] for x in pairs}) == 20, 'source count')
+    counts = Counter()
+    nblocks, matches = 0, 0
+    for row in pairs:
+        parent, child, exact = (int(row[k]) for k in
+                                ['Source blocks', 'Child blocks', 'Exact matches'])
+        require(0 <= exact <= min(parent, child), 'block counts')
+        counts[(parent > 0, child > 0)] += 1
+        counts['any'] += int(exact > 0)
+        counts['all'] += int(exact == parent and parent > 0)
+        matches += exact
+        nblocks += parent
+    rows = [('Source blocks matched', matches, nblocks),
+            ('At least one exact match', counts['any'], counts[1, 1] + counts[1, 0]),
+            ('All source blocks matched', counts['all'], counts[1, 1] + counts[1, 0]),
+            ('Child has a block given source has one', counts[1, 1], counts[1, 1] + counts[1, 0]),
+            ('Child has a block given source has none', counts[0, 1], counts[0, 1] + counts[0, 0])]
+    require([r[1:] for r in rows] == [(3, 7), (3, 6), (2, 6), (4, 6), (2, 15)], 'snapshot')
+    save('sigma', ['Comparison', 'Count', 'Denominator'], rows)
+    print('Sigma sample: 3 exact structural matches in 7 source blocks across 6 pairs.')
 
 
 if __name__ == '__main__':
@@ -275,4 +378,7 @@ if __name__ == '__main__':
     finite()
     feedback()
     parsimony()
+    study_size()
+    wait_index()
+    sigma_summary()
     print('All checks passed.')
