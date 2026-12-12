@@ -4,9 +4,12 @@ This repository contains the calculations for the book
 *Evolutionary Diagnostics: How analysts and tools inherit diagnostic knowledge*
 by **Dmitry Vostokov**, Software Diagnostics and Observability Institute.
 
-OpenTask, Republic of Ireland, December 2026 · Version 4 · 4 × 6 inches · 162 pages
+OpenTask, Republic of Ireland, December 2026 · Versions 4 and 5 · 4 × 6 inches · 162 pages
 
 **ISBN-13 978-1-919135-21-2**
+
+Version 5 clarifies the Windows comparison on p. 130. It uses the same
+code, data, results and page numbers as [Version 4](https://github.com/DumpAnalysis/EvolutionaryDiagnostics/tree/76bdcdcb456a09809925fa945bb26f161d48db59).
 
 Page 6 maps each result file to a book page. Chapter 0 (pp. 7–12) introduces
 the evolutionary concepts. The constructed example on p. 10 returns in
@@ -258,7 +261,7 @@ comparisons the child matched at least one source block. In two it matched
 every source block. Counting blocks gives 14 matches out of 30. The
 comparison between revisions 4,007 and 4,008 accounts for 12 matches out
 of 12 blocks. Omitting that one comparison leaves two matches out of 18
-blocks (p. 130). Multiple blocks in one pair can share a history.
+blocks (p. 130). Multiple blocks in one comparison can share a history.
 
 ### Limits of the comparison
 
