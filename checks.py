@@ -1,6 +1,6 @@
 """Reproduce the calculations in Dmitry Vostokov's book Evolutionary Diagnostics.
 
-OpenTask, December 2026. Version 3. ISBN-13 978-1-919135-21-2.
+OpenTask, December 2026. Version 4. ISBN-13 978-1-919135-21-2.
 
 Run with Python 3.9 or later, standard library only. See README.md for scope.
 """
@@ -122,6 +122,14 @@ def replay():
     require(''.join(values['Unequal gaps with missing ID']) == 'NNNUUN', 'negative')
     require(len(set(signatures)) == len(names), 'distinct signatures')
     # A finite check on the supplied data. See the written proof for general minimality.
+    # Each row of Table 23 separates one of the three necessary pairs on p. 116.
+    def separations(answers):
+        _, scoped, port, cadence_first, identity_first, _ = answers
+        return (port != scoped, cadence_first != identity_first, cadence_first != scoped)
+    require(all(sum(separations(a)) <= 1 for a in values.values()), 'three disjoint cases')
+    require([separations(a) for a in panel] == [(True, False, False),
+                                                 (False, True, False),
+                                                 (False, False, True)], 'Table 23 witnesses')
     for a, b in combinations(values.values(), 2):
         require(len(set(zip(a, b))) < len(names), 'two-window test')
     require(rows[4][-2:] == (1, 14), 'four missing identities')
@@ -356,18 +364,18 @@ def compare_history(pairs):
                            'web': 2}, 'directory counts')
     dates = Counter(row['Child date vs source'] for row in pairs)
     require(dates == {'earlier': 1, 'same': 5, 'later': 15}, 'declared dates')
-    links = {(row['Source token'], row['Child token']) for row in pairs}
-    undirected = {frozenset(pair) for pair in links}
-    mutual = {(a, b) for a, b in links if (b, a) in links}
-    require(len(links) == 21 and len(undirected) == 20 and len(mutual) == 2,
+    declarations = {(row['Source token'], row['Child token']) for row in pairs}
+    undirected = {frozenset(pair) for pair in declarations}
+    mutual = {(a, b) for a, b in declarations if (b, a) in declarations}
+    require(len(declarations) == 21 and len(undirected) == 20 and len(mutual) == 2,
             'one reciprocal pair')
     first = {}
     counts = Counter()
     for row in pairs:
         parent, child = row['Source token'], row['Child token']
-        src, new, link = [int(row[k]) for k in ('First source ID', 'First child ID',
-                                                'First declaration')]
-        require(1 <= src <= 5332 and 1 <= new <= link <= 5332, 'revision range')
+        src, new, declaration = (int(row[k]) for k in
+                                 ('First source ID', 'First child ID', 'First declaration'))
+        require(1 <= src <= 5332 and 1 <= new <= declaration <= 5332, 'revision range')
         require(parent != child, 'self-reference')
         for token, number in ((parent, src), (child, new)):
             require(first.setdefault(token, number) == number, 'inconsistent first ID')
@@ -375,14 +383,14 @@ def compare_history(pairs):
                                   'Initial matches')]
         if (parent, child) in mutual:
             require(row['Directory'] == 'web' and (row['Source blocks'], row['Child blocks'])
-                    == ('0', '0') and link == max(src, new), 'reciprocal record')
+                    == ('0', '0') and declaration == max(src, new), 'reciprocal record')
             counts['reciprocal'] += 1
-        elif link > new:
-            counts['later_link'] += 1
+        elif declaration > new:
+            counts['later_declaration'] += 1
         elif src == new:
             counts['simultaneous'] += 1
         else:
-            require(src < new and link == new, 'source order')
+            require(src < new and declaration == new, 'source order')
             counts['ordered'] += 1
             old, initial, same = map(int, cells)
             require(0 <= same <= min(old, initial), 'initial counts')
@@ -393,12 +401,12 @@ def compare_history(pairs):
                 counts['later_matches'] += int(row['Exact matches'])
             continue
         require(cells == ['', '', ''], 'initial counts must be blank when excluded')
-    require([counts[k] for k in ('reciprocal', 'later_link', 'simultaneous', 'ordered')]
+    require([counts[k] for k in ('reciprocal', 'later_declaration', 'simultaneous', 'ordered')]
             == [2, 7, 2, 10], 'ordered comparisons')
     require([counts[k] for k in ('with_source_blocks', 'blocks', 'matches', 'later_matches')]
             == [1, 2, 1, 2], 'historical matches')
-    print('Sigma: 21 declarations, 20 distinct pairs, 1 reciprocal pair, 5 same-date links.')
-    print('Set aside 2 reciprocal, 7 later links and 2 simultaneous IDs. Compare 10.')
+    print('Outside Windows: 21 declarations, 20 distinct pairs, 1 reciprocal pair, 5 same-date cases.')
+    print('Set aside 2 reciprocal declarations, 7 added later and 2 simultaneous IDs. Compare 10.')
     print('One comparison has prior source blocks, with 1 of 2 matching initially.')
     print('Two current matches were absent on both sides at first appearance.')
 
@@ -427,8 +435,74 @@ def sigma_summary():
             ('Child has a block given source has none', counts[0, 1], counts[0, 1] + counts[0, 0])]
     require([r[1:] for r in rows] == [(3, 7), (3, 6), (2, 6), (4, 6), (2, 15)], 'snapshot')
     save('sigma', ['Comparison', 'Count', 'Denominator'], rows)
-    print('Sigma snapshot: 3 matches in 7 source blocks across 6 declarations.')
+    print('Sigma outside Windows: 3 matches in 7 source blocks across 6 declarations.')
     compare_history(pairs)
+
+
+def windows_history():
+    """Recount the separate Windows sample on pp. 34–35 and the omission on p. 130."""
+    with (DATA / 'sigma_windows.csv').open(encoding='utf-8', newline='') as source:
+        rows = list(csv.DictReader(source))
+    declarations = {(r['Source token'], r['Child token']) for r in rows}
+    require(len(declarations) == len(rows) == 236, 'unique Windows declarations')
+    children = Counter(child for _, child in declarations)
+    require(len(children) == 217 and Counter(children.values()) == {1: 202, 2: 11, 3: 4},
+            'Windows files by declared source count')
+    require(len({p for p, _ in declarations}) == 207, 'distinct Windows sources')
+    mutual = {(p, c) for p, c in declarations if (c, p) in declarations}
+    require(len(mutual) == 84 and len({frozenset(pair) for pair in mutual}) == 42,
+            'reciprocal Windows pairs')
+    first = {}
+    groups = Counter()
+    measured = []
+    for row in rows:
+        p, c = row['Source token'], row['Child token']
+        src, child, declared = (int(row[k]) for k in
+                                ('First source ID', 'First child ID', 'First declaration'))
+        require(p != c and 1 <= src <= 5332 and 1 <= child <= declared <= 5332,
+                'Windows revision order')
+        for token, at in ((p, src), (c, child)):
+            require(len(token) == 16 and all(d in '0123456789abcdef' for d in token),
+                    'Windows ID token')
+            require(first.setdefault(token, at) == at, 'first Windows ID inconsistent')
+        present = row['Source present before child']
+        cells = [row[k] for k in ('Prior source blocks', 'Initial child blocks',
+                                  'Initial matches')]
+        if (p, c) in mutual:
+            groups['reciprocal'] += 1
+        elif declared > child:
+            groups['added later'] += 1
+        elif src == child:
+            groups['simultaneous'] += 1
+        else:
+            require(src < child and declared == child, 'earlier Windows source required')
+            groups['ordered'] += 1
+            if present == 'no':
+                require((src, child) == (1231, 2652) and cells == ['', '', ''],
+                        'one source absent at revision 2651')
+                groups['unavailable'] += 1
+                continue
+            require(present == 'yes', 'missing Windows availability flag')
+            prior, initial, same = map(int, cells)
+            require(0 <= same <= min(prior, initial), 'Windows block counts')
+            measured.append((prior, initial, same))
+            continue
+        require(not present and cells == ['', '', ''], 'counts on an excluded declaration')
+    require(groups == {'reciprocal': 84, 'added later': 62, 'simultaneous': 13,
+                       'ordered': 77, 'unavailable': 1}, 'Windows history groups')
+    require(len(measured) == 76, 'comparable Windows declarations')
+    with_blocks = [r for r in measured if r[0] > 0]
+    require(len(with_blocks) == 14 and sum(z > 0 for x, y, z in with_blocks) == 3 and
+            sum(z == x for x, y, z in with_blocks) == 2, 'agreement by comparison')
+    total, initial, matched = map(sum, zip(*measured))
+    require((total, initial, matched) == (30, 26, 14), 'agreement by block')
+    biggest = max(measured, key=lambda x: x[2])
+    require(biggest == (12, 12, 12) and (matched - biggest[2], total - biggest[0]) == (2, 18),
+            'omit the comparison with the most matches')
+    print('Sigma Windows: 236 declarations in 217 files. 84 form 42 reciprocal pairs.')
+    print('Set aside 84 reciprocal, 62 later and 13 simultaneous cases. Of 77, compare 76.')
+    print('14 comparisons had source blocks. 3 matched at least one and 2 matched all.')
+    print('14 of 30 blocks matched. Omit the largest comparison and 2 of 18 match.')
 
 
 if __name__ == '__main__':
@@ -444,4 +518,5 @@ if __name__ == '__main__':
     study_size()
     wait_index()
     sigma_summary()
+    windows_history()
     print('All checks passed.')

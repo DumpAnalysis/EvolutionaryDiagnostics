@@ -4,12 +4,14 @@ This repository contains the calculations for the book
 *Evolutionary Diagnostics: How analysts and tools inherit diagnostic knowledge*
 by **Dmitry Vostokov**, Software Diagnostics and Observability Institute.
 
-OpenTask, Republic of Ireland, December 2026 · Version 3 · 4 × 6 inches · 162 pages  
+OpenTask, Republic of Ireland, December 2026 · Version 4 · 4 × 6 inches · 162 pages
+
 **ISBN-13 978-1-919135-21-2**
 
 Page 6 maps each result file to a book page. Chapter 0 (pp. 7–12) introduces
 the evolutionary concepts. The constructed example on p. 10 returns in
 Chapter 4. Earlier page maps and calculations are preserved for
+[Version 3](https://github.com/DumpAnalysis/EvolutionaryDiagnostics/tree/169d6611694296dc6adaddf0f35145d5a0b5953f),
 [Version 2](https://github.com/DumpAnalysis/EvolutionaryDiagnostics/tree/922acf3ef4b378fdbb3d3307ca609a5e95cbd5f6)
 and [Version 1](https://github.com/DumpAnalysis/EvolutionaryDiagnostics/tree/7839bfed5e6fc005634bd9c0a84c80f7b9b1820c).
 
@@ -40,10 +42,9 @@ The script runs offline using only the Python standard library. All inputs
 are included and each run is deterministic. The `--out` option keeps your
 new results separate. Omitting it replaces same-named files in `results`.
 
-
-Version 3 adds checks for the reciprocal Sigma relationship, first appearances
-and the alternative reading of Part 42j. The extra summaries appear on screen.
-The original 13 CSV outputs are unchanged.
+Version 4 adds a separate Windows comparison and checks the three
+distinctions in the proof on p. 116. The Windows summaries appear on screen.
+All 13 reference CSVs remain byte-identical to Version 3.
 
 Files use UTF-8 and LF line endings. To verify all 805 data rows byte for
 byte after the command above, run the following from the same directory.
@@ -57,7 +58,8 @@ python -c "from pathlib import Path as P; import sys; a,b=({p.name:p.read_bytes(
 | Question | Book pages | Data or calculation |
 | --- | --- | --- |
 | Which procedure did the analyst inherit? | 36–37, 113–117 | [Replays](results/windows.csv) and [three test windows](results/table_23.csv) |
-| What can a snapshot and the first revisions tell us? | 34–35 | [Sigma observations](data/sigma_pairs.csv) and [counts](results/sigma.csv) |
+| What does Table 3a tell us about Sigma outside Windows? | 34–35 | [Sigma observations](data/sigma_pairs.csv) and [counts](results/sigma.csv) |
+| How much does one Windows comparison contribute? | 34–35, 130 | [236 declarations](data/sigma_windows.csv) and the console summary from `checks.py` |
 | How many independent handoffs would we need? | 41–43 | [Binomial designs](results/power.csv) |
 | Can a missing instruction return? | 78–79 | [One-successor model](results/handoffs.csv) |
 | Can a check disappear by chance? | 11, 54–58, 133–134 | [One handoff](results/one_step.csv), [distributions](results/drift.csv) and [ten handoffs](results/table_A1.csv) |
@@ -109,9 +111,10 @@ python -c "from pathlib import Path as P; import sys; a,b=({p.name:p.read_bytes(
 * **citations.csv** gives 22 distinct within-index links in the direction
   citing entry → cited entry. **distances.csv** gives 171 unordered pairs.
   See the coding criteria below.
-* **sigma.csv** summarizes 21 declarations between 20 distinct pairs at the
-  pinned revision. The first row counts source blocks. Rows 2–4 use the six
-  declarations with at least one source block. Row 5 uses the remaining 15.
+* **sigma.csv** summarizes 21 declarations for 20 distinct pairs outside
+  Windows at the pinned revision. The first row counts source blocks.
+  Rows 2–4 use the six declarations with at least one source block. Row 5
+  uses the remaining 15.
 
 ## Wait Chain coding
 
@@ -168,22 +171,24 @@ a rule with several sources contributes one.
 | web | 45 | 2 |
 | windows | 2,426 | 217 |
 
-The [observation sheet](data/sigma_pairs.csv) covers all 21 qualifying files
-outside the Windows directory. Each names one source. The 217 Windows files
-were excluded from the comparison. The count outside Windows is complete
-for this directory and revision. It cannot represent every Sigma population.
+The [observations for Table 3a](data/sigma_pairs.csv) cover all 21 qualifying
+files outside the Windows directory. Each names one source. The separate
+[Windows sheet](data/sigma_windows.csv) covers the other 217 qualifying
+files. The directory is determined by the child file. Every row on either
+sheet represents one directed declaration. Keep the samples separate
+when reproducing Table 3a.
 
-We resolved each declared source ID at the pinned revision. The first five
-columns retain the Version 2 snapshot observations. Tokens are the first
-16 hexadecimal characters of SHA-256 of trimmed lowercase IDs in UTF-8.
-These pseudonyms group records without reproducing rule bodies. A source
+For Table 3a we resolved each declared source ID at the pinned revision.
+The first five columns retain the Version 2 snapshot observations.
+Tokens are the first 16 hexadecimal characters of SHA-256 of trimmed lowercase IDs in UTF-8.
+These pseudonyms group records without reproducing rule bodies. A filter
 block is a detection entry whose name begins with `filter`. A match requires
 both name and parsed value to agree. Mapping order is ignored. Sequence
 order matters.
 
 Of 21 declarations, one source occurs twice, giving 20 distinct sources.
 Separately, the two web entries name each other, giving 20 distinct
-unordered pairs. Neither has a filter. Table 3a counts both declarations.
+unordered pairs. Neither has a block. Table 3a counts both declarations.
 Seven source blocks occur across six declarations, with three matches.
 The two directions of one pair are dependent, as are comparisons with
 a shared source.
@@ -205,14 +210,14 @@ across filenames and multi-document YAML. In the web pair, one ID first
 appeared in July 2022 and the other in May 2023. Both declarations entered
 the main line together in May 2023.
 
-Apply the exclusions in order.
+Apply the exclusions in order. Outside Windows we obtain the following counts.
 
 | Status | Declarations |
 | --- | ---: |
 | Reciprocal pair, both directions | 2 |
-| Link added after the child ID first appeared | 7 |
+| Declaration added after the child ID first appeared | 7 |
 | Source and child IDs first appeared together | 2 |
-| Earlier source ID and link present at first child ID | 10 |
+| Earlier source ID and declaration present at first child ID | 10 |
 
 For the last ten, compare the source in the preceding main-line revision
 with the first version carrying the child ID. The last three columns count
@@ -220,6 +225,42 @@ prior source blocks, initial child blocks and structural matches. A blank
 means excluded, and a zero is a measured count. Only one comparison has
 any source blocks at that point. One of its two blocks matches. In two other
 comparisons the current matches were absent on both sides at the start.
+
+### Windows declarations and first appearances
+
+We used the same pinned revision, pseudonyms, first-parent numbering
+and ordered exclusions. Of the 217 qualifying Windows files, 202 declare
+one source, 11 declare two and 4 declare three. The 236 declarations
+name 207 distinct sources. Of these declarations, 84 form 42 reciprocal
+pairs. The two directions alone cannot establish which way a check travelled.
+
+| Group in order of classification | Declarations |
+| --- | ---: |
+| Reciprocal, both directions | 84 |
+| Declaration first appears after the child rule ID | 62 |
+| Source and child rule IDs first appear together | 13 |
+| Earlier source ID and declaration at first child ID | 77 |
+| Total | 236 |
+
+For the last group we looked for the source ID in the revision immediately
+before the first child ID. The column `Source present before child` is blank
+for the first three groups. It records `yes` for 76 comparisons and `no` for
+one. That source ID first appears at revision 1,231. At revision
+[2,651](https://github.com/SigmaHQ/sigma/tree/a8cbfa832d78f91784245e304608dad5f583cd95)
+we found a reference to it but no rule carrying it as its own ID. The child
+first appears at revision
+[2,652](https://github.com/SigmaHQ/sigma/tree/1431992e4e8270799aec3ba6653c750601caa561).
+We leave the three block counts blank for this case. A measured zero
+means a rule was available for comparison.
+
+Of the 76 comparisons, 14 had prior source blocks. In three of those
+comparisons the child matched at least one source block. In two it matched
+every source block. Counting blocks gives 14 matches out of 30. The
+comparison between revisions 4,007 and 4,008 accounts for 12 matches out
+of 12 blocks. Omitting that one comparison leaves two matches out of 18
+blocks (p. 130). Multiple blocks in one pair can share a history.
+
+### Limits of the comparison
 
 First appearance of an ID can lag the actual transfer. A matching block can
 also play a different role in a changed procedure. The comparison measures
@@ -246,10 +287,18 @@ suffices to preclude No. Possible assignments need not be equally probable.
 The algorithm is intended for these small examples. Outside restrictions on
 which identities are possible would change the completion set.
 
-In table order, Identity missing, Late unknown and Interleaved with late
-unknown produce six distinct signatures. Removing any one of these windows
-loses discrimination. Page 116 proves the stronger lower bound for arbitrary
-windows under these six precisely specified procedures. This is a fixed set
+In Table 23 each of the three windows separates a different pair.
+
+| Window | Pair separated | Scoped answer |
+| --- | --- | --- |
+| Identity missing | Port vs. Scoped | Unknown |
+| Late unknown | Cadence first vs. Identity first | Yes, with a visible qualifying run |
+| Interleaved with late unknown | Cadence first vs. Scoped | Yes, without such a run |
+
+The last comparison needs a definite scoped answer, which could also
+be No on another window. The script checks that no supplied window
+separates two of these three pairs. Page 116 proves the general result.
+The six columns give six distinct signatures. This is a fixed set
 of alternatives. New implementations can agree on the panel and diverge
 elsewhere. Scores alone cannot identify history or an unused instruction.
 
