@@ -1,4 +1,6 @@
-"""Evolutionary Diagnostics, Revision 34 (12 December 2026). Reproduce the article calculations.
+"""Reproduce the calculations in Dmitry Vostokov's book Evolutionary Diagnostics.
+
+OpenTask, December 2026. Version 1. ISBN-13 978-1-919135-21-2.
 
 Run with Python 3.9 or later, standard library only. See README.md for scope.
 """
