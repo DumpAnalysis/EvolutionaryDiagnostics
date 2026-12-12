@@ -1,0 +1,4 @@
+Window,Pooled,Scoped,Port,Cadence first,Identity first,Drop
+Identity missing,Yes,Unknown,Yes,Unknown,Unknown,No
+Late unknown,Yes,Yes,Yes,Yes,Unknown,Yes
+Interleaved with late unknown,No,Yes,Yes,Unknown,Unknown,Yes

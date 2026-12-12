@@ -1,0 +1,276 @@
+"""Evolutionary Diagnostics, Revision 34 (12 December 2026). Reproduce the article calculations.
+
+Run with Python 3.9 or later, standard library only. See README.md for scope.
+"""
+import argparse
+import csv
+from collections import Counter, defaultdict
+from decimal import Decimal as D, localcontext
+from fractions import Fraction as F
+from itertools import combinations, product
+from math import comb
+from pathlib import Path
+
+
+def save(name, header, rows):
+    with (OUT / (name + '.csv')).open('w', encoding='utf-8', newline='') as f:
+        writer = csv.writer(f)
+        writer.writerow(header)
+        writer.writerows(rows)
+
+
+def require(condition, info):
+    if not condition:
+        raise ValueError(f'Check failed for {info}')
+
+
+def cadence(times):
+    return any(all(9 <= b - a <= 11 for a, b in zip(times[k:k+3], times[k+1:k+4]))
+               for k in range(len(times) - 3))
+
+
+def per_emitter(events):
+    groups = defaultdict(list)
+    for t, label in events:
+        groups[label].append(t)
+    return any(cadence(times) for times in groups.values())
+
+
+def completions(trace):
+    # All already observed identities are available from the beginning.
+    # Use one canonical ordering for fresh labels to avoid duplicate partitions.
+    known = list(dict.fromkeys(x for _, x in trace if x != '?'))
+
+    def expand(i, prefix, added):
+        if i == len(trace):
+            yield prefix
+            return
+        t, x = trace[i]
+        if x != '?':
+            yield from expand(i+1, prefix + [(t, x)], added)
+            return
+        for a in known + added:
+            yield from expand(i+1, prefix + [(t, a)], added)
+        fresh = ('fresh', len(added))
+        yield from expand(i+1, prefix + [(t, fresh)], added + [fresh])
+    yield from expand(0, [], [])
+
+
+def verdicts(events):
+    times = [t for t, a in events]
+    require(times == sorted(times), 'chronological order')
+    observed = [(t, a) for t, a in events if a != '?']
+    missing = len(observed) < len(events)
+    counts = Counter(per_emitter(c) for c in completions(events))
+    scoped = 'U' if len(counts) == 2 else ('Y' if counts[True] else 'N')
+    # Treat '?' as one distinct, new emitter. It is an admissible completion here.
+    binary = lambda x: 'Y' if x else 'N'
+    port = binary(per_emitter(events))
+    require((scoped != port) == (scoped == 'U'), 'admissible default')
+    # Table 22 looks for a *globally* consecutive block of four observed labels.
+    obvious = any(len({a for _, a in block}) == 1 and block[0][1] != '?'
+                  and cadence([t for t, a in block])
+                  for block in (events[k:k+4] for k in range(len(events)-3)))
+    first_id = 'U' if missing else scoped
+    first_cadence = 'Y' if obvious else first_id
+    results = (binary(cadence(times)), scoped, port, first_cadence, first_id,
+               binary(per_emitter(observed)))
+    return results, counts[True], counts[False]
+
+
+def replay():
+    # Table 4 expects pooled, scoped, port. Table 22 expects cadence, ID, scoped.
+    examples = [
+        ('One emitter', '0 A, 10 A, 20 A, 30 A', 'YYY', 'YYY'),
+        ('Four emitters', '0 A, 10 B, 20 C, 30 D', 'YNN', ''),
+        ('Unequal gaps', '0 A, 10 A, 22 A, 31 A', 'NNN', ''),
+        ('Interleaved', '0 A, 5 B, 10 A, 20 A, 30 A', 'NYY', ''),
+        ('Identity missing', '0 ?, 10 ?, 20 ?, 30 ?', 'YUY', 'UUU'),
+        ('Partly missing', '0 A, 10 ?, 20 A, 30 A', 'YUN', ''),
+        ('Late unknown', '0 A, 10 A, 20 A, 30 A, 60 ?', '', 'YUY'),
+        ('Interleaved with late unknown', '0 A, 5 B, 10 A, 20 A, 30 A, 60 ?', '', 'UUY'),
+        ('Masked interleaving', '0 A, 5 ?, 10 A, 20 A, 30 A', '', ''),
+        ('Unequal gaps with missing ID', '0 A, 10 ?, 22 A, 31 A', '', ''),
+    ]
+    names = ('Pooled', 'Scoped', 'Port', 'Cadence first', 'Identity first', 'Drop')
+    rows, values = [], {}
+    for name, description, t4, t22 in examples:
+        events = [(int(t), a) for t, a in (s.split() for s in description.split(','))]
+        answers, yes, no = verdicts(events)
+        values[name] = answers
+        if t4:
+            require(''.join(answers[:3]) == t4, ('Table 4', name))
+        if t22:
+            require(''.join(answers[i] for i in [3, 4, 1]) == t22, ('Table 22', name))
+        rows.append((name, description, t4, t22, *answers, yes, no))
+    save('windows', ['Window','E17 records','Table 4 published','Table 22 published',
+                     *names,'Positive partitions','Negative partitions'], rows)
+    panel_names = ['Identity missing','Late unknown','Interleaved with late unknown']
+    panel = [values[s] for s in panel_names]
+    label = dict(Y='Yes', U='Unknown', N='No')
+    save('table_23', ['Window',*names],
+         [[case,*[label[x] for x in values[case]]] for case in panel_names])
+    # If an independent source confirms A as the only possible emitter,
+    # assigning all missing values a new label is no longer admissible.
+    sole_a = [(0,'A'),(10,'A'),(20,'A'),(30,'A')]
+    require(per_emitter(sole_a) and values['Partly missing'][2]=='N','sole-emitter limit')
+    signatures = [''.join(v) for v in zip(*panel)]
+    require(signatures == ['YYN', 'UYY', 'YYY', 'UYU', 'UUU', 'NYY'], signatures)
+    require(''.join(values['Masked interleaving']) == 'NUYUUY', 'mask')
+    require(''.join(values['Unequal gaps with missing ID']) == 'NNNUUN', 'negative')
+    require(len(set(signatures)) == len(names), 'distinct signatures')
+    # A finite check on the supplied data. See the written proof for general minimality.
+    for a, b in combinations(values.values(), 2):
+        require(len(set(zip(a, b))) < len(names), 'two-window test')
+    require(rows[4][-2:] == (1, 14), 'four missing identities')
+    # A default in the set of admissible completions agrees on all definite cases.
+    t4 = [values[n] for n, _, codes, _ in examples if codes]
+    require(sum(s[1] == s[2] for s in t4)==4 and
+            sum(s[1]=='U' for s in t4)==2, 'agreement and abstention')
+    print('Tables 4, 22 and 23 match. Three-window signatures:', *signatures)
+
+
+def finite():
+    # Exact rational probabilities, no Monte Carlo. The child pool is replaced at each step.
+    rows = []
+    for weight in [1, 2]:
+        for keep in [F(1), F(3, 4)]:
+            prob = keep * F(weight, 7+weight)
+            rows.append([weight, str(keep), str(prob), str(8*prob), float((1-prob)**8)])
+    require([f'{row[-1]:.2%}' for row in rows] == ['34.36%','45.50%','13.39%','23.26%'],
+            'Table 10')
+    save('one_step', ['Carrier weight','Retention','Probability','Expected count','Loss probability'], rows)
+    n = 8
+    matrix = []
+    for i in range(n+1):
+        u = F(3*i, 2*(n+i))
+        matrix.append([comb(n,j)*u**j*(1-u)**(n-j) for j in range(n+1)])
+        require(sum(matrix[i]) == 1, 'transition row')
+    rows, summary = [], []
+    for start in [1, 2, 4, 6, 8]:
+        p = F(start, n)
+        d = [F(i == start) for i in range(n+1)]
+        for t in range(11):
+            require(sum(d) == 1, 'finite total')
+            mean = sum(i*d[i] for i in range(n+1))/n
+            rows.append([start,t,float(p),float(d[0]),float(mean),*[float(x) for x in d]])
+            if start in (2,4,6) and t in (1,5,10):
+                expect = {2:['30.0%','44.2%','49.1%'],4:['50.0%']*3,6:['64.3%','52.3%','50.3%']}
+                require(f'{float(p):.1%}' == expect[start][(1,5,10).index(t)], 'Table 9')
+            if t == 1:
+                loss_first = d[0]
+            if t == 10 and start in (1,4):
+                result = [f'{float(v):.2%}' for v in (p,mean,loss_first,d[0])]
+                expected = {1:['47.53%','20.89%','23.26%','56.42%'],
+                            4:['50.00%','36.67%','0.39%','24.29%']}
+                require(result == expected[start], 'Table A1')
+                summary.append([f'{start} of 8', *result])
+            if t in (1,10) and start in (1,4):
+                print(f'Start {start}/8, handoff {t}: large share {float(p):.4%}, '
+                      f'loss {float(d[0]):.4%}, finite mean share {float(mean):.4%}')
+            p = F(3,2)*p/(1+p)
+            d = [sum(d[i]*matrix[i][j] for i in range(n+1)) for j in range(n+1)]
+    save('table_A1', ['Start','Large population at handoff 10','Mean share at handoff 10',
+                      'Loss by handoff 1','Loss by handoff 10'], summary)
+    require(min(matrix[s][0] for s in range(1,n+1))==F(1,4)**8,'uniform loss bound')
+    save('drift', ['Initial carriers','Handoff','Large population share','Loss by this handoff',
+                   'Expected finite share'] + [f'P(K={i})' for i in range(n+1)], rows)
+
+
+def feedback():
+    expected = {0:('25.00%','25.00%','25.00%'),1:('29.41%','27.63%','27.63%'),
+                2:('34.72%','29.58%','30.04%'),4:('47.39%','31.05%','34.02%'),
+                5:('54.14%','30.55%','35.58%'),8:('71.76%','25.17%','38.73%'),
+                10:('79.59%','19.93%','39.91%')}
+    rows = []
+    with localcontext() as ctx:
+        ctx.prec = 64
+        for r in [D('0.75'), D('1')]:
+            p = q = fixed = q0 = D('0.25')
+            for t in range(201):
+                rows.append([r, t, f'{p:.15g}', f'{q:.15g}', f'{fixed:.15g}'])
+                if r < 1 and t in expected:
+                    require(tuple(f'{x:.2%}' for x in (q,p,fixed)) == expected[t], ('Table 15',t))
+                if t == 30 and r < 1:
+                    require((f'{p:.2%}', f'{q:.2%}') == ('0.39%','92.44%'), 'handoff 30')
+                if t == 200:
+                    require((f'{p:.1%}',f'{q:.1%}') == (('0.0%','92.6%') if r < 1
+                            else ('87.6%','100.0%')), 'long run to display precision')
+                if t in (30, 200):
+                    print(f'r={r}, t={t}: check {p:.7%}, logger {q:.7%}')
+                p1 = r*p*(2-q)/(1+p*(1-q))
+                q1 = q*(1+p)/(1+p*q)
+                # Cross-multiply the odds identity to avoid division near q=1.
+                require(abs(q1*(1-q)-q*(1+p)*(1-q1)) < D('1e-60'), 'logger odds')
+                fixed = r*fixed*(2-q0)/(1+fixed*(1-q0))
+                p, q = p1, q1
+    save('feedback', ['Retention','Handoff','Check share','Logger share','Check with fixed logger share'],rows)
+
+
+def handoffs():
+    # One successor per parent. r and g are conditional probabilities.
+    # This is a calculation under the model, not an experimental dataset.
+    r = g = F(9,10)
+    data = []
+    for j in range(11):
+        p = F(j,10)
+        child = p*r+(1-p)*g
+        require(child == g+(r-g)*p == F(9,10), 'equal conditional rates')
+        data.append([float(p),float(r),float(g),float(child)])
+    save('handoffs',['Parent carrier fraction','Retention','Acquisition',
+                     'Next carrier fraction'],data)
+    print('One-successor calculation verified for r = g = 0.9.')
+
+
+def parsimony():
+    tips = ('42a','42b','42e','198','206')
+    base = dict(zip(tips, ('00000','10000','01000','10101','00011')))
+    save('characters', ['Part','C','L','D','S','M'], [[a,*base[a]] for a in tips])
+    rows = []
+    for variant, data, cols, expected in [
+        ('Table 20',base,range(5),(6,6)),
+        ('Observed M only',dict(base, **{'206':'00010'}),range(5),(5,3)),
+        ('Omit C',base,range(1,5),(4,3)),
+        ('Set M for 42b',dict(base, **{'42b':'10001'}),range(5),(5,1))]:
+        scores = []
+        for center in tips:
+            others = [a for a in tips if a != center]
+            for partner in others[1:]:
+                a, b = others[0], partner
+                c, d = [t for t in others if t not in (a,b)]
+                steps = []
+                for col in cols:
+                    x, y, z, w, m = [int(data[i][col]) for i in (a,b,c,d,center)]
+                    costs = [(x!=l)+(y!=l)+(z!=r)+(w!=r)+(m!=mid)+(l!=mid)+(r!=mid)
+                             for l,mid,r in product(range(2),repeat=3)]
+                    steps.append(min(costs))
+                scores.append([variant,center,a,b,c,d,sum(steps)])
+        best = min(row[-1] for row in scores)
+        winners = [row for row in scores if row[-1]==best]
+        require(len(scores)==15 and (best,len(winners))==expected, variant)
+        sets = [{frozenset(row[2:4]),frozenset(row[4:6])} for row in winners]
+        common = set.intersection(*sets)
+        if variant == 'Table 20':
+            require(not common and Counter(row[-1] for row in scores) == {6:6,7:9}, variant)
+        elif variant == 'Observed M only':
+            require(common == {frozenset(('42b','198'))}, variant)
+        elif variant == 'Omit C':
+            require(common == {frozenset(('198','206'))}, variant)
+        else:
+            require(common == {frozenset(('42b','198')),frozenset(('42a','42e'))}, variant)
+        rows.extend([*row, int(row[-1] == best)] for row in scores)
+        print(f'{variant}: minimum {best}, {len(winners)} of 15 trees')
+    save('trees', ['Coding','Central tip','Left 1','Left 2','Right 1','Right 2','Score','Best'],rows)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--out',type=Path, default=Path('results'),help='CSV output directory')
+    OUT = parser.parse_args().out
+    OUT.mkdir(exist_ok=True,parents=True)
+    replay()
+    handoffs()
+    finite()
+    feedback()
+    parsimony()
+    print('All checks passed.')

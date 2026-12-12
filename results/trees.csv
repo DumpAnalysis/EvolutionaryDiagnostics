@@ -1,0 +1,61 @@
+Coding,Central tip,Left 1,Left 2,Right 1,Right 2,Score,Best
+Table 20,42a,42b,42e,198,206,6,1
+Table 20,42a,42b,198,42e,206,6,1
+Table 20,42a,42b,206,42e,198,7,0
+Table 20,42b,42a,42e,198,206,6,1
+Table 20,42b,42a,198,42e,206,7,0
+Table 20,42b,42a,206,42e,198,7,0
+Table 20,42e,42a,42b,198,206,6,1
+Table 20,42e,42a,198,42b,206,7,0
+Table 20,42e,42a,206,42b,198,6,1
+Table 20,198,42a,42b,42e,206,7,0
+Table 20,198,42a,42e,42b,206,7,0
+Table 20,198,42a,206,42b,42e,7,0
+Table 20,206,42a,42b,42e,198,7,0
+Table 20,206,42a,42e,42b,198,6,1
+Table 20,206,42a,198,42b,42e,7,0
+Observed M only,42a,42b,42e,198,206,6,0
+Observed M only,42a,42b,198,42e,206,5,1
+Observed M only,42a,42b,206,42e,198,6,0
+Observed M only,42b,42a,42e,198,206,6,0
+Observed M only,42b,42a,198,42e,206,6,0
+Observed M only,42b,42a,206,42e,198,6,0
+Observed M only,42e,42a,42b,198,206,6,0
+Observed M only,42e,42a,198,42b,206,6,0
+Observed M only,42e,42a,206,42b,198,5,1
+Observed M only,198,42a,42b,42e,206,6,0
+Observed M only,198,42a,42e,42b,206,6,0
+Observed M only,198,42a,206,42b,42e,6,0
+Observed M only,206,42a,42b,42e,198,6,0
+Observed M only,206,42a,42e,42b,198,5,1
+Observed M only,206,42a,198,42b,42e,6,0
+Omit C,42a,42b,42e,198,206,4,1
+Omit C,42a,42b,198,42e,206,5,0
+Omit C,42a,42b,206,42e,198,5,0
+Omit C,42b,42a,42e,198,206,4,1
+Omit C,42b,42a,198,42e,206,5,0
+Omit C,42b,42a,206,42e,198,5,0
+Omit C,42e,42a,42b,198,206,4,1
+Omit C,42e,42a,198,42b,206,5,0
+Omit C,42e,42a,206,42b,198,5,0
+Omit C,198,42a,42b,42e,206,5,0
+Omit C,198,42a,42e,42b,206,5,0
+Omit C,198,42a,206,42b,42e,5,0
+Omit C,206,42a,42b,42e,198,5,0
+Omit C,206,42a,42e,42b,198,5,0
+Omit C,206,42a,198,42b,42e,5,0
+Set M for 42b,42a,42b,42e,198,206,7,0
+Set M for 42b,42a,42b,198,42e,206,6,0
+Set M for 42b,42a,42b,206,42e,198,7,0
+Set M for 42b,42b,42a,42e,198,206,6,0
+Set M for 42b,42b,42a,198,42e,206,7,0
+Set M for 42b,42b,42a,206,42e,198,7,0
+Set M for 42b,42e,42a,42b,198,206,7,0
+Set M for 42b,42e,42a,198,42b,206,7,0
+Set M for 42b,42e,42a,206,42b,198,6,0
+Set M for 42b,198,42a,42b,42e,206,7,0
+Set M for 42b,198,42a,42e,42b,206,6,0
+Set M for 42b,198,42a,206,42b,42e,7,0
+Set M for 42b,206,42a,42b,42e,198,7,0
+Set M for 42b,206,42a,42e,42b,198,5,1
+Set M for 42b,206,42a,198,42b,42e,7,0

@@ -1,0 +1,11 @@
+Window,E17 records,Table 4 published,Table 22 published,Pooled,Scoped,Port,Cadence first,Identity first,Drop,Positive partitions,Negative partitions
+One emitter,"0 A, 10 A, 20 A, 30 A",YYY,YYY,Y,Y,Y,Y,Y,Y,1,0
+Four emitters,"0 A, 10 B, 20 C, 30 D",YNN,,Y,N,N,N,N,N,0,1
+Unequal gaps,"0 A, 10 A, 22 A, 31 A",NNN,,N,N,N,N,N,N,0,1
+Interleaved,"0 A, 5 B, 10 A, 20 A, 30 A",NYY,,N,Y,Y,Y,Y,Y,1,0
+Identity missing,"0 ?, 10 ?, 20 ?, 30 ?",YUY,UUU,Y,U,Y,U,U,N,1,14
+Partly missing,"0 A, 10 ?, 20 A, 30 A",YUN,,Y,U,N,U,U,N,1,1
+Late unknown,"0 A, 10 A, 20 A, 30 A, 60 ?",,YUY,Y,Y,Y,Y,U,Y,2,0
+Interleaved with late unknown,"0 A, 5 B, 10 A, 20 A, 30 A, 60 ?",,UUY,N,Y,Y,U,U,Y,3,0
+Masked interleaving,"0 A, 5 ?, 10 A, 20 A, 30 A",,,N,U,Y,U,U,Y,1,1
+Unequal gaps with missing ID,"0 A, 10 ?, 22 A, 31 A",,,N,N,N,U,U,N,0,2
