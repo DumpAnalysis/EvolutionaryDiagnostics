@@ -16,7 +16,7 @@ def reference():
         verdicts = {row['Window']: row['Scoped'] for row in csv.DictReader(stream)}
     key = ''.join(verdicts[name] for name in CASES)
     if key != 'UYYUN':
-        raise ValueError('The Version 2 reference panel has changed.')
+        raise ValueError('The Version 3 reference panel has changed.')
     return key
 
 

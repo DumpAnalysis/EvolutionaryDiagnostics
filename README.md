@@ -4,13 +4,14 @@ This repository contains the calculations for the book
 *Evolutionary Diagnostics: How analysts and tools inherit diagnostic knowledge*
 by **Dmitry Vostokov**, Software Diagnostics and Observability Institute.
 
-OpenTask, Republic of Ireland, December 2026 · Version 2 · 4 × 6 inches · 162 pages  
+OpenTask, Republic of Ireland, December 2026 · Version 3 · 4 × 6 inches · 162 pages  
 **ISBN-13 978-1-919135-21-2**
 
 Page 6 maps each result file to a book page. Chapter 0 (pp. 7–12) introduces
 the evolutionary concepts. The constructed example on p. 10 returns in
-Chapter 4. For the earlier edition, see the [Version 1 calculations and
-page map](https://github.com/DumpAnalysis/EvolutionaryDiagnostics/tree/7839bfed5e6fc005634bd9c0a84c80f7b9b1820c).
+Chapter 4. Earlier page maps and calculations are preserved for
+[Version 2](https://github.com/DumpAnalysis/EvolutionaryDiagnostics/tree/922acf3ef4b378fdbb3d3307ca609a5e95cbd5f6)
+and [Version 1](https://github.com/DumpAnalysis/EvolutionaryDiagnostics/tree/7839bfed5e6fc005634bd9c0a84c80f7b9b1820c).
 
 ## Reproduce the results
 
@@ -40,6 +41,10 @@ are included and each run is deterministic. The `--out` option keeps your
 new results separate. Omitting it replaces same-named files in `results`.
 
 
+Version 3 adds checks for the reciprocal Sigma relationship, first appearances
+and the alternative reading of Part 42j. The extra summaries appear on screen.
+The original 13 CSV outputs are unchanged.
+
 Files use UTF-8 and LF line endings. To verify all 805 data rows byte for
 byte after the command above, run the following from the same directory.
 
@@ -52,13 +57,13 @@ python -c "from pathlib import Path as P; import sys; a,b=({p.name:p.read_bytes(
 | Question | Book pages | Data or calculation |
 | --- | --- | --- |
 | Which procedure did the analyst inherit? | 36–37, 113–117 | [Replays](results/windows.csv) and [three test windows](results/table_23.csv) |
-| What does a declared source tell us? | 34–35 | [Sigma observations](data/sigma_pairs.csv) and [counts](results/sigma.csv) |
+| What can a snapshot and the first revisions tell us? | 34–35 | [Sigma observations](data/sigma_pairs.csv) and [counts](results/sigma.csv) |
 | How many independent handoffs would we need? | 41–43 | [Binomial designs](results/power.csv) |
 | Can a missing instruction return? | 78–79 | [One-successor model](results/handoffs.csv) |
 | Can a check disappear by chance? | 11, 54–58, 133–134 | [One handoff](results/one_step.csv), [distributions](results/drift.csv) and [ten handoffs](results/table_A1.csv) |
 | What if a check changes what loggers record? | 66–70, 134 | [Coupled populations](results/feedback.csv) |
 | Which Wait Chain relationships do five characters recover? | 80–82, 98–103 | [Five entries](results/characters.csv) and [75 tree scores](results/trees.csv) |
-| What do the same questions miss in the full index? | 104–105 | [Coding](data/wait_chain.csv), [citations](results/citations.csv) and [pairwise distances](results/distances.csv) |
+| What do the same questions miss in the full index? | 103–105 | [Coding](data/wait_chain.csv), [citations](results/citations.csv) and [pairwise distances](results/distances.csv) |
 | How would we test handoffs between agents? | 75–77, 116–117, 135 | [Proposed protocol](AGENT_STUDY.md), [scorer](agent_chain.py) and [synthetic example](data/agent_example.csv) |
 
 ## Reading the CSV files
@@ -104,8 +109,9 @@ python -c "from pathlib import Path as P; import sys; a,b=({p.name:p.read_bytes(
 * **citations.csv** gives 22 distinct within-index links in the direction
   citing entry → cited entry. **distances.csv** gives 171 unordered pairs.
   See the coding criteria below.
-* **sigma.csv** summarizes the 21 pairs in the supplied observation sheet.
-  The first row counts blocks. All other rows count pairs.
+* **sigma.csv** summarizes 21 declarations between 20 distinct pairs at the
+  pinned revision. The first row counts source blocks. Rows 2–4 use the six
+  declarations with at least one source block. Row 5 uses the remaining 15.
 
 ## Wait Chain coding
 
@@ -132,31 +138,96 @@ rows account for 105 zero distances. This compression is a limitation of
 the five questions. It gives no evidence that the underlying mechanisms
 are identical. Independent recoding is desirable.
 
+### What if the owning service counts as a module?
+
+Part 42j shows several applications waiting on a thread in the same service.
+A shared owner establishes a thread-level dependency. The account does not
+identify a common blocking module. We keep M at zero. The program changes
+only M in 42j to one for a sensitivity check. All-zero entries fall from 15
+to 14. The number of pairs with zero distance changes from 105 to 91 out of
+171. Both 42n and 42o still have five zeros. Neither the published coding
+nor the distance file changes in this check. The alternative is a hypothetical
+judgment, with no second independent coding claimed.
+
 ## Sigma snapshot
 
-We compared a sample of 21 declared derivations at
-[SigmaHQ/sigma revision 97a340d](https://github.com/SigmaHQ/sigma/tree/97a340da810a1dc0a0f937caf462c912a9923528).
-The sample comes from indexed results for the literal `type: derived`
-among YML files under application (3), Linux (9), macOS (3), network (4)
-and web (2) within the rules directory. These results are a convenience
-sample. No completeness or representativeness is assumed.
+We counted files with at least one declared derivation in the rules directory
+at [SigmaHQ/sigma revision 97a340d](https://github.com/SigmaHQ/sigma/tree/97a340da810a1dc0a0f937caf462c912a9923528).
+The frame included 3,163 YAML files. Counts in the last column are files, so
+a rule with several sources contributes one.
 
-Each sampled child has one declared source with this relation. We resolved
-that identifier to its record at the same revision. Twenty distinct sources
-occur, with one appearing twice. The sheet replaces IDs with the first
-16 hexadecimal characters of SHA-256 of the trimmed lowercase ID in UTF-8.
-These are stable pseudonyms for grouping. The observations contain only
-tokens and counts. We compared named entries beginning with `filter`
-in the detection mapping, counting agreement of both name and parsed value.
-Mapping order is ignored and sequence order is retained.
+| Directory | Rule files | Files declaring a derived relation |
+| --- | ---: | ---: |
+| application | 99 | 3 |
+| category | 9 | 0 |
+| cloud | 226 | 0 |
+| identity | 24 | 0 |
+| linux | 211 | 9 |
+| macos | 69 | 3 |
+| network | 54 | 4 |
+| web | 45 | 2 |
+| windows | 2,426 | 217 |
 
-Seven source blocks occur in six pairs. Three have an exact structural
-match. Two of the six pairs match every source block. Two of the 15 children
-with no such block in the source have one themselves. These counts describe
-the snapshot. Neither historical retention nor equivalence of behavior can be
-inferred from them. One source appears in two pairs, so the pairs cannot be
-treated as independent observations. The script reproduces the summary from
-the observation sheet. It does not retrieve or recode the source repository.
+The [observation sheet](data/sigma_pairs.csv) covers all 21 qualifying files
+outside the Windows directory. Each names one source. The 217 Windows files
+were excluded from the comparison. The count outside Windows is complete
+for this directory and revision. It cannot represent every Sigma population.
+
+We resolved each declared source ID at the pinned revision. The first five
+columns retain the Version 2 snapshot observations. Tokens are the first
+16 hexadecimal characters of SHA-256 of trimmed lowercase IDs in UTF-8.
+These pseudonyms group records without reproducing rule bodies. A source
+block is a detection entry whose name begins with `filter`. A match requires
+both name and parsed value to agree. Mapping order is ignored. Sequence
+order matters.
+
+Of 21 declarations, one source occurs twice, giving 20 distinct sources.
+Separately, the two web entries name each other, giving 20 distinct
+unordered pairs. Neither has a filter. Table 3a counts both declarations.
+Seven source blocks occur across six declarations, with three matches.
+The two directions of one pair are dependent, as are comparisons with
+a shared source.
+
+The directory and date comparison use the metadata at the pinned revision.
+In 15 cases the child has a later creation date, in five the same date and
+in one an earlier date. The earlier child is one side of the reciprocal pair.
+Date comparisons refer to rule creation fields, not repository timestamps.
+
+## What was present when the child ID first appeared?
+
+Follow first parents from the pinned revision to the root, then number
+those revisions from oldest to newest, starting at 1 and ending at 5,332.
+The first-parent path follows the main line through merges. It omits
+intermediate work on side branches. The columns `First source ID`,
+`First child ID` and `First declaration` give the first such revision with
+each ID and the first with that directed declaration. IDs were followed
+across filenames and multi-document YAML. In the web pair, one ID first
+appeared in July 2022 and the other in May 2023. Both declarations entered
+the main line together in May 2023.
+
+Apply the exclusions in order.
+
+| Status | Declarations |
+| --- | ---: |
+| Reciprocal pair, both directions | 2 |
+| Link added after the child ID first appeared | 7 |
+| Source and child IDs first appeared together | 2 |
+| Earlier source ID and link present at first child ID | 10 |
+
+For the last ten, compare the source in the preceding main-line revision
+with the first version carrying the child ID. The last three columns count
+prior source blocks, initial child blocks and structural matches. A blank
+means excluded, and a zero is a measured count. Only one comparison has
+any source blocks at that point. One of its two blocks matches. In two other
+comparisons the current matches were absent on both sides at the start.
+
+First appearance of an ID can lag the actual transfer. A matching block can
+also play a different role in a changed procedure. The comparison measures
+structural agreement at recorded revisions. Estimating instruction retention
+would need evidence of the versions exchanged and a discriminating replay.
+
+The offline script recomputes counts from the coded observations. It does
+not fetch repository history or re-extract the original observations.
 
 ## Interpretation and boundaries
 
@@ -177,7 +248,7 @@ which identities are possible would change the completion set.
 
 In table order, Identity missing, Late unknown and Interleaved with late
 unknown produce six distinct signatures. Removing any one of these windows
-loses discrimination. Pages 116–117 give the stronger lower bound for arbitrary
+loses discrimination. Page 116 proves the stronger lower bound for arbitrary
 windows under these six precisely specified procedures. This is a fixed set
 of alternatives. New implementations can agree on the panel and diverge
 elsewhere. Scores alone cannot identify history or an unused instruction.

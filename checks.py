@@ -1,6 +1,6 @@
 """Reproduce the calculations in Dmitry Vostokov's book Evolutionary Diagnostics.
 
-OpenTask, December 2026. Version 2. ISBN-13 978-1-919135-21-2.
+OpenTask, December 2026. Version 3. ISBN-13 978-1-919135-21-2.
 
 Run with Python 3.9 or later, standard library only. See README.md for scope.
 """
@@ -337,8 +337,70 @@ def wait_index():
     require(len(distances) == 171, 'pair count')
     require(sum(row[2] == 0 and row[3] == 5 for row in distances) == 105,
             'identical complete vectors')
+    # Change just M for 42j. Keep the published table and distance file intact.
+    require(codes['42j'] == '00000', '42j base coding')
+    changed = dict(codes)
+    changed['42j'] = changed['42j'][:4] + '1'
+    zero_vectors = sum(vec == '00000' for vec in changed.values())
+    tied = sum(a == b for a, b in combinations(changed.values(), 2))
+    require((zero_vectors, tied) == (14, 91), '42j sensitivity')
+    print('42j M = 1: 14 all-zero entries and 91 pairs at zero distance instead of 15 and 105.')
     save('distances', ['Part A', 'Part B', 'Differences', 'Compared', 'Proportion'], distances)
     print(f'{len(codes)} entries, {len(links)} citation links, {len(distances)} distances.')
+
+
+def compare_history(pairs):
+    """Distinguish a present relationship from structural agreement at first appearance."""
+    categories = Counter(row['Directory'] for row in pairs)
+    require(categories == {'linux': 9, 'network': 4, 'macos': 3, 'application': 3,
+                           'web': 2}, 'directory counts')
+    dates = Counter(row['Child date vs source'] for row in pairs)
+    require(dates == {'earlier': 1, 'same': 5, 'later': 15}, 'declared dates')
+    links = {(row['Source token'], row['Child token']) for row in pairs}
+    undirected = {frozenset(pair) for pair in links}
+    mutual = {(a, b) for a, b in links if (b, a) in links}
+    require(len(links) == 21 and len(undirected) == 20 and len(mutual) == 2,
+            'one reciprocal pair')
+    first = {}
+    counts = Counter()
+    for row in pairs:
+        parent, child = row['Source token'], row['Child token']
+        src, new, link = [int(row[k]) for k in ('First source ID', 'First child ID',
+                                                'First declaration')]
+        require(1 <= src <= 5332 and 1 <= new <= link <= 5332, 'revision range')
+        require(parent != child, 'self-reference')
+        for token, number in ((parent, src), (child, new)):
+            require(first.setdefault(token, number) == number, 'inconsistent first ID')
+        cells = [row[k] for k in ('Prior source blocks', 'Initial child blocks',
+                                  'Initial matches')]
+        if (parent, child) in mutual:
+            require(row['Directory'] == 'web' and (row['Source blocks'], row['Child blocks'])
+                    == ('0', '0') and link == max(src, new), 'reciprocal record')
+            counts['reciprocal'] += 1
+        elif link > new:
+            counts['later_link'] += 1
+        elif src == new:
+            counts['simultaneous'] += 1
+        else:
+            require(src < new and link == new, 'source order')
+            counts['ordered'] += 1
+            old, initial, same = map(int, cells)
+            require(0 <= same <= min(old, initial), 'initial counts')
+            counts['with_source_blocks'] += int(old > 0)
+            counts['blocks'] += old
+            counts['matches'] += same
+            if old == initial == 0:
+                counts['later_matches'] += int(row['Exact matches'])
+            continue
+        require(cells == ['', '', ''], 'initial counts must be blank when excluded')
+    require([counts[k] for k in ('reciprocal', 'later_link', 'simultaneous', 'ordered')]
+            == [2, 7, 2, 10], 'ordered comparisons')
+    require([counts[k] for k in ('with_source_blocks', 'blocks', 'matches', 'later_matches')]
+            == [1, 2, 1, 2], 'historical matches')
+    print('Sigma: 21 declarations, 20 distinct pairs, 1 reciprocal pair, 5 same-date links.')
+    print('Set aside 2 reciprocal, 7 later links and 2 simultaneous IDs. Compare 10.')
+    print('One comparison has prior source blocks, with 1 of 2 matching initially.')
+    print('Two current matches were absent on both sides at first appearance.')
 
 
 def sigma_summary():
@@ -365,7 +427,8 @@ def sigma_summary():
             ('Child has a block given source has none', counts[0, 1], counts[0, 1] + counts[0, 0])]
     require([r[1:] for r in rows] == [(3, 7), (3, 6), (2, 6), (4, 6), (2, 15)], 'snapshot')
     save('sigma', ['Comparison', 'Count', 'Denominator'], rows)
-    print('Sigma sample: 3 exact structural matches in 7 source blocks across 6 pairs.')
+    print('Sigma snapshot: 3 matches in 7 source blocks across 6 declarations.')
+    compare_history(pairs)
 
 
 if __name__ == '__main__':
